@@ -1,0 +1,2268 @@
+{
+  "metadata": {
+    "dataset_name": "agentic_slm_compiler_dataset",
+    "version": "1.0",
+    "total_target_examples": 140,
+    "methods": ["vectorization", "loop_unrolling", "tiling", "dce", "hybrid", "failure_case"],
+    "difficulty_levels": ["easy", "medium", "hard"],
+    "notes": "Dataset for training an SLM with multiple optimization agents (vectorization, unrolling, tiling, DCE, hybrid and failure cases)."
+  },
+
+  "examples": [
+    {
+      "id": "vec_easy_001",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[i]+B[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 a=_mm256_loadu_ps(&A[i]);__m256 b=_mm256_loadu_ps(&B[i]);__m256 c=_mm256_add_ps(a,b);_mm256_storeu_ps(&C[i],c);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 2.5, "optimized_ms": 0.44, "speedup": 5.6},
+      "reasoning_label": "Contiguous loads with stride 1 and no control flow make this fully vectorizable."
+    },
+
+    {
+      "id": "vec_easy_002",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) X[i]=Y[i]-Z[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 y=_mm256_loadu_ps(&Y[i]);__m256 z=_mm256_loadu_ps(&Z[i]);__m256 r=_mm256_sub_ps(y,z);_mm256_storeu_ps(&X[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 2.2, "optimized_ms": 0.41, "speedup": 5.3},
+      "reasoning_label": "Independent subtractions allow clean SIMD mapping."
+    },
+
+    {
+      "id": "vec_easy_003",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) D[i]=A[i]*2.0f;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 v=_mm256_loadu_ps(&A[i]);__m256 r=_mm256_mul_ps(v,_mm256_set1_ps(2.0f));_mm256_storeu_ps(&D[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 1.9, "optimized_ms": 0.5, "speedup": 3.8},
+      "reasoning_label": "Scalar multiply by constant is ideal SIMD pattern."
+    },
+
+    {
+      "id": "vec_easy_004",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) R[i]=sqrt(A[i]);",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 v=_mm256_loadu_ps(&A[i]);__m256 r=_mm256_sqrt_ps(v);_mm256_storeu_ps(&R[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 3.0, "optimized_ms": 1.1, "speedup": 2.7},
+      "reasoning_label": "SIMD sqrt available via intrinsics, perfect mapping."
+    },
+
+    {
+      "id": "vec_easy_005",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) A[i]=A[i]*A[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 v=_mm256_loadu_ps(&A[i]);__m256 r=_mm256_mul_ps(v,v);_mm256_storeu_ps(&A[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 2.6, "optimized_ms": 0.8, "speedup": 3.2},
+      "reasoning_label": "Elementwise square is fully SIMD compatible."
+    },
+
+    {
+      "id": "vec_easy_006",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) Out[i]=In1[i]*In2[i]+Bias;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 a=_mm256_loadu_ps(&In1[i]);__m256 b=_mm256_loadu_ps(&In2[i]);__m256 r=_mm256_fmadd_ps(a,b,_mm256_set1_ps(Bias));_mm256_storeu_ps(&Out[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 3.3, "optimized_ms": 1.0, "speedup": 3.3},
+      "reasoning_label": "Clean SIMD FMA pattern with uniform bias."
+    },
+
+    {
+      "id": "vec_easy_007",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) P[i]=Q[i]*0.5f;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 q=_mm256_loadu_ps(&Q[i]);__m256 r=_mm256_mul_ps(q,_mm256_set1_ps(0.5f));_mm256_storeu_ps(&P[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 1.8, "optimized_ms": 0.55, "speedup": 3.2},
+      "reasoning_label": "Constant scaling fits SIMD easily."
+    },
+
+    {
+      "id": "vec_easy_008",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[i]*B[i]-D[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 a=_mm256_loadu_ps(&A[i]);__m256 b=_mm256_loadu_ps(&B[i]);__m256 d=_mm256_loadu_ps(&D[i]);__m256 t=_mm256_mul_ps(a,b);__m256 r=_mm256_sub_ps(t,d);_mm256_storeu_ps(&C[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 3.4, "optimized_ms": 0.9, "speedup": 3.7},
+      "reasoning_label": "Pure elementwise ops allow SIMD fusion."
+    },
+
+    {
+      "id": "vec_easy_009",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) O[i]=A[i]*B[i]*C[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 a=_mm256_loadu_ps(&A[i]);__m256 b=_mm256_loadu_ps(&B[i]);__m256 c=_mm256_loadu_ps(&C[i]);__m256 t=_mm256_mul_ps(a,b);__m256 r=_mm256_mul_ps(t,c);_mm256_storeu_ps(&O[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 4.0, "optimized_ms": 1.1, "speedup": 3.6},
+      "reasoning_label": "Chainable elementwise multiply ideal for SIMD."
+    },
+
+    {
+      "id": "vec_easy_010",
+      "difficulty": "easy",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) T[i]=exp(A[i]);",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// approximated SIMD exp\ntemplate<typename V> inline V simd_exp(V x); /* approximated */\nfor(int i=0;i<n;i+=4){__m128 v=_mm_loadu_ps(&A[i]);__m128 r=simd_exp(v);_mm_storeu_ps(&T[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 5.2, "optimized_ms": 2.4, "speedup": 2.1},
+      "reasoning_label": "Single-precision exp approximations permit partial SIMD acceleration."
+    }
+,
+    {
+      "id": "vec_medium_011",
+      "difficulty": "medium",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[i]*B[i]+D[i]*E[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 20,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 a=_mm256_loadu_ps(&A[i]);__m256 b=_mm256_loadu_ps(&B[i]);__m256 d=_mm256_loadu_ps(&D[i]);__m256 e=_mm256_loadu_ps(&E[i]);__m256 p1=_mm256_mul_ps(a,b);__m256 p2=_mm256_mul_ps(d,e);__m256 out=_mm256_add_ps(p1,p2);_mm256_storeu_ps(&C[i],out);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 6.1, "optimized_ms": 1.5, "speedup": 4.0},
+      "reasoning_label": "Two independent multiplies per iteration still allow full SIMD mapping."
+    },
+
+    {
+      "id": "vec_medium_012",
+      "difficulty": "medium",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) Out[i]=In[i]+Bias[i%4];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// broadcast repeating bias pattern\n__m128 b=_mm_loadu_ps(Bias);\nfor(int i=0;i<n;i+=4){__m128 x=_mm_loadu_ps(&In[i]);__m128 r=_mm_add_ps(x,b);_mm_storeu_ps(&Out[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 3.4, "optimized_ms": 1.5, "speedup": 2.3},
+      "reasoning_label": "Modulo access to bias allows vector reuse with 4-wide vectors."
+    },
+
+    {
+      "id": "vec_medium_013",
+      "difficulty": "medium",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[i]*i;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 4,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "for(int i=0;i<n;i+=4){__m128 idx=_mm_set_ps(i+3,i+2,i+1,i);__m128 a=_mm_loadu_ps(&A[i]);__m128 out=_mm_mul_ps(a,idx);_mm_storeu_ps(&C[i],out);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 4.1, "optimized_ms": 2.3, "speedup": 1.78},
+      "reasoning_label": "Requires generating vector of indices; partial vectorization still possible."
+    },
+
+    {
+      "id": "vec_medium_014",
+      "difficulty": "medium",
+      "category": "vectorization",
+      "input_code": "for(int i=1;i<n;i++) C[i]=A[i]-A[i-1];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 4,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// partial vectorization using shifted loads\nfor(int i=1;i<n;i+=4){__m128 cur=_mm_loadu_ps(&A[i]);__m128 prev=_mm_loadu_ps(&A[i-1]);__m128 r=_mm_sub_ps(cur,prev);_mm_storeu_ps(&C[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 3.9, "optimized_ms": 2.2, "speedup": 1.77},
+      "reasoning_label": "Shifted loads allow partial SIMD despite loop-carried dependency."
+    },
+
+    {
+      "id": "vec_medium_015",
+      "difficulty": "medium",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++){float v=A[i];C[i]=v*v + 0.1*v;}",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=8){__m256 v=_mm256_loadu_ps(&A[i]);__m256 sq=_mm256_mul_ps(v,v);__m256 term=_mm256_mul_ps(v,_mm256_set1_ps(0.1f));__m256 out=_mm256_add_ps(sq,term);_mm256_storeu_ps(&C[i],out);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 5.0, "optimized_ms": 1.2, "speedup": 4.1},
+      "reasoning_label": "Nonlinear elementwise ops still map perfectly to SIMD."
+    },
+
+    {
+      "id": "vec_hard_016",
+      "difficulty": "hard",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) if(A[i]>0) B[i]=A[i]*C[i]; else B[i]=0;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// masked SIMD\nfor(int i=0;i<n;i+=4){__m128 va=_mm_loadu_ps(&A[i]);__m128 vc=_mm_loadu_ps(&C[i]);__m128 zero=_mm_set1_ps(0.0f);__m128 mult=_mm_mul_ps(va,vc);__m128 mask=_mm_cmpgt_ps(va,zero);__m128 r=_mm_blendv_ps(zero,mult,mask);_mm_storeu_ps(&B[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 6.4, "optimized_ms": 3.3, "speedup": 1.9},
+      "reasoning_label": "Branching requires masked blending; harder SIMD pattern."
+    },
+
+    {
+      "id": "vec_hard_017",
+      "difficulty": "hard",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[idx[i]]+B[idx[i]];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 0,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// gather-based SIMD (partial)\nfor(int i=0;i<n;i+=4){__m128i ids=_mm_loadu_si128((__m128i*)&idx[i]);__m128 a=_mm_i32gather_ps(A,ids,4);__m128 b=_mm_i32gather_ps(B,ids,4);__m128 r=_mm_add_ps(a,b);_mm_storeu_ps(&C[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 7.2, "optimized_ms": 4.8, "speedup": 1.5},
+      "reasoning_label": "Random indexing requires gather intrinsics; slower but still SIMD."
+    },
+
+    {
+      "id": "vec_hard_018",
+      "difficulty": "hard",
+      "category": "vectorization",
+      "input_code": "for(int i=1;i<n;i++) A[i]=A[i-1]+B[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 0,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// cannot fully vectorize; fallback: partial scalar prefetch\nfor(int i=1;i<n;i++){A[i]=A[i-1]+B[i];}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 1},
+      "performance": {"baseline_ms": 5.8, "optimized_ms": 5.1, "speedup": 1.13},
+      "reasoning_label": "Loop-carried dependency prevents SIMD; agent must learn to avoid vectorization."
+    },
+
+    {
+      "id": "vec_hard_019",
+      "difficulty": "hard",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++){if(i%2==0) C[i]=A[i]+B[i]; else C[i]=A[i]-B[i];}",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "// parity computed by vector mask\nfor(int i=0;i<n;i+=4){__m128 a=_mm_loadu_ps(&A[i]);__m128 b=_mm_loadu_ps(&B[i]);__m128 add=_mm_add_ps(a,b);__m128 sub=_mm_sub_ps(a,b);__m128 idx=_mm_set_ps(i+3,i+2,i+1,i);__m128 mask=_mm_cmpeq_ps(_mm_and_ps(idx,_mm_set1_ps(1)),_mm_set1_ps(0));__m128 r=_mm_blendv_ps(sub,add,mask);_mm_storeu_ps(&C[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 6.6, "optimized_ms": 3.4, "speedup": 1.94},
+      "reasoning_label": "Parity-based branching can be SIMD’d via masks."
+    },
+
+    {
+      "id": "vec_hard_020",
+      "difficulty": "hard",
+      "category": "vectorization",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[i]+B[i]*C[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 8,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// careful SIMD fusion\nfor(int i=0;i<n;i+=8){__m256 a=_mm256_loadu_ps(&A[i]);__m256 b=_mm256_loadu_ps(&B[i]);__m256 c=_mm256_loadu_ps(&C[i]);__m256 t=_mm256_mul_ps(b,c);__m256 r=_mm256_add_ps(a,t);_mm256_storeu_ps(&C[i],r);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 8},
+      "performance": {"baseline_ms": 7.8, "optimized_ms": 2.9, "speedup": 2.68},
+      "reasoning_label": "Read-modify-write pattern still safe for SIMD."
+    }
+,
+    {
+      "id": "un_easy_001",
+      "difficulty": "easy",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) sum+=A[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=4){sum+=A[i];sum+=A[i+1];sum+=A[i+2];sum+=A[i+3];}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 4},
+      "performance": {"baseline_ms": 3.0, "optimized_ms": 2.2, "speedup": 1.36},
+      "reasoning_label": "Canonical example; reduction friendly to unrolling."
+    },
+
+    {
+      "id": "un_easy_002",
+      "difficulty": "easy",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) A[i]+=1;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=4){A[i]++;A[i+1]++;A[i+2]++;A[i+3]++;}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 4},
+      "performance": {"baseline_ms": 1.8, "optimized_ms": 1.4, "speedup": 1.28},
+      "reasoning_label": "Independent scalar increments; ideal for unrolling."
+    },
+
+    {
+      "id": "un_easy_003",
+      "difficulty": "easy",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[i]*B[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=4){C[i]=A[i]*B[i];C[i+1]=A[i+1]*B[i+1];C[i+2]=A[i+2]*B[i+2];C[i+3]=A[i+3]*B[i+3];}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 4},
+      "performance": {"baseline_ms": 3.4, "optimized_ms": 2.6, "speedup": 1.31},
+      "reasoning_label": "Simple elementwise multiply; low register pressure."
+    },
+
+    {
+      "id": "un_easy_004",
+      "difficulty": "easy",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) X[i]=Y[i]*0.99f;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=4){X[i]*=0.99f;X[i+1]*=0.99f;X[i+2]*=0.99f;X[i+3]*=0.99f;}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 4},
+      "performance": {"baseline_ms": 2.2, "optimized_ms": 1.7, "speedup": 1.29},
+      "reasoning_label": "Straight-line multiply fits unrolling perfectly."
+    },
+
+    {
+      "id": "un_easy_005",
+      "difficulty": "easy",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) dst[i]=src[i]+offset;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=4){dst[i]=src[i]+offset;dst[i+1]=src[i+1]+offset;dst[i+2]=src[i+2]+offset;dst[i+3]=src[i+3]+offset;}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 4},
+      "performance": {"baseline_ms": 2.5, "optimized_ms": 1.9, "speedup": 1.32},
+      "reasoning_label": "Low arithmetic intensity but fully unrollable."
+    },
+
+    {
+      "id": "un_medium_006",
+      "difficulty": "medium",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) { acc1+=A[i]; acc2+=B[i]; }",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=4){acc1+=A[i];acc1+=A[i+1];acc1+=A[i+2];acc1+=A[i+3];acc2+=B[i];acc2+=B[i+1];acc2+=B[i+2];acc2+=B[i+3];}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 4},
+      "performance": {"baseline_ms": 4.4, "optimized_ms": 3.1, "speedup": 1.41},
+      "reasoning_label": "Two simultaneous reductions benefit from moderate unrolling."
+    },
+
+    {
+      "id": "un_medium_007",
+      "difficulty": "medium",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) A[i]=B[i]*C[i]+D[i]*E[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 20,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=2){A[i]=B[i]*C[i]+D[i]*E[i];A[i+1]=B[i+1]*C[i+1]+D[i+1]*E[i+1];}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 5.8, "optimized_ms": 4.5, "speedup": 1.29},
+      "reasoning_label": "High register pressure restricts unroll factor."
+    },
+
+    {
+      "id": "un_medium_008",
+      "difficulty": "medium",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) A[i]=A[i]*i + B[i]*(i+1);",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "for(int i=0;i<n;i+=2){A[i]=A[i]*i + B[i]*(i+1);A[i+1]=A[i+1]*(i+1) + B[i+1]*(i+2);}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 6.1, "optimized_ms": 4.9, "speedup": 1.24},
+      "reasoning_label": "Index-based arithmetic makes large unroll factors less beneficial."
+    },
+
+    {
+      "id": "un_medium_009",
+      "difficulty": "medium",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=1;i<n;i++) A[i]+=A[i-1];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// minimal safe unrolling\nfor(int i=1;i<n;i+=2){A[i]+=A[i-1]; if(i+1<n) A[i+1]+=A[i];}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 6.0, "optimized_ms": 5.3, "speedup": 1.13},
+      "reasoning_label": "Loop-carried dependency restricts safe unrolling to factor 2."
+    },
+
+    {
+      "id": "un_medium_010",
+      "difficulty": "medium",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) if(A[i]>0) B[i]+=A[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int i=0;i<n;i+=2){ if(A[i]>0) B[i]+=A[i]; if(i+1<n && A[i+1]>0) B[i+1]+=A[i+1]; }",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 4.9, "optimized_ms": 4.0, "speedup": 1.22},
+      "reasoning_label": "Branches limit unroll factor to maintain correctness."
+    },
+
+    {
+      "id": "un_hard_011",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) { s+=A[i]; t+=B[i]; u+=A[i]*B[i]; }",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 3,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// limited factor due to 3 accumulators\nfor(int i=0;i<n;i+=2){s+=A[i];t+=B[i];u+=A[i]*B[i]; if(i+1<n){s+=A[i+1];t+=B[i+1];u+=A[i+1]*B[i+1];}}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 7.9, "optimized_ms": 6.1, "speedup": 1.29},
+      "reasoning_label": "Multiple reductions increase register pressure; unroll=2 is optimal."
+    },
+
+    {
+      "id": "un_hard_012",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=1;i<n;i++) X[i]=X[i-1]+Y[i]*Z[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// no safe unrolling\nfor(int i=1;i<n;i++){X[i]=X[i-1]+Y[i]*Z[i];}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 1},
+      "performance": {"baseline_ms": 8.0, "optimized_ms": 7.8, "speedup": 1.02},
+      "reasoning_label": "True loop-carried dependency prevents unrolling entirely."
+    },
+
+    {
+      "id": "un_hard_013",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) if(i%3==0) A[i]+=i;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "// small unroll only\nfor(int i=0;i<n;i+=3){ if(i%3==0) A[i]+=i; if(i+1<n && (i+1)%3==0) A[i+1]+=i+1; if(i+2<n && (i+2)%3==0) A[i+2]+=i+2; }",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 3},
+      "performance": {"baseline_ms": 5.1, "optimized_ms": 4.6, "speedup": 1.11},
+      "reasoning_label": "Modulo-dependent branches severely limit benefits."
+    },
+
+    {
+      "id": "un_hard_014",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++){A[i]=A[i]+i;B[i]=A[i]*2;C[i]=B[i]-1;}",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "for(int i=0;i<n;i+=2){A[i]=A[i]+i;B[i]=A[i]*2;C[i]=B[i]-1; if(i+1<n){A[i+1]=A[i+1]+(i+1);B[i+1]=A[i+1]*2;C[i+1]=B[i+1]-1;}}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 6.9, "optimized_ms": 5.8, "speedup": 1.18},
+      "reasoning_label": "Dependent arithmetic sequences limit unroll factor."
+    },
+
+    {
+      "id": "un_hard_015",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++){sum+=A[i]*i; sum2+=B[i]*(n-i);}",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 3,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "for(int i=0;i<n;i+=2){sum+=A[i]*i;sum2+=B[i]*(n-i); if(i+1<n){sum+=A[i+1]*(i+1);sum2+=B[i+1]*(n-i-1);} }",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 8.8, "optimized_ms": 7.1, "speedup": 1.23},
+      "reasoning_label": "Two dependent reductions still benefit from light unrolling."
+    },
+
+    {
+      "id": "un_hard_016",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) if(A[i]>threshold) count++;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// safe light unrolling\nfor(int i=0;i<n;i+=2){if(A[i]>threshold) count++; if(i+1<n && A[i+1]>threshold) count++;}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 5.0, "optimized_ms": 4.3, "speedup": 1.16},
+      "reasoning_label": "Branch-heavy reduction allows only a small unroll factor."
+    },
+
+    {
+      "id": "un_hard_017",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++){temp=A[i]+B[i];C[i]=temp*A[i];}",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// safe unrolling factor 2\nfor(int i=0;i<n;i+=2){float t0=A[i]+B[i];C[i]=t0*A[i]; if(i+1<n){float t1=A[i+1]+B[i+1];C[i+1]=t1*A[i+1];}}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 7.5, "optimized_ms": 6.2, "speedup": 1.21},
+      "reasoning_label": "In-loop temp variable limits large unrolling."
+    },
+
+    {
+      "id": "un_hard_018",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) hist[A[i]]++;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 0,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// no safe unrolling due to unpredictable memory indexing\nfor(int i=0;i<n;i++){ hist[A[i]]++; }",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 1},
+      "performance": {"baseline_ms": 9.4, "optimized_ms": 9.4, "speedup": 1.0},
+      "reasoning_label": "Histogram updates cause memory conflicts that break unrolling advantages."
+    },
+
+    {
+      "id": "un_hard_019",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int x=0;x<R;x++) for(int y=0;y<C;y++) out[x][y]=in[x][y]+in[x][y+C/2];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 16,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 2,
+        "working_set_bytes": 4194304,
+        "matrix_shape": "R x C",
+        "trip_count_static": false
+      },
+      "optimized_code": "// small tiles only\\nfor(int xx=0;xx<R;xx+=8){for(int yy=0;yy<C;yy+=8){ for(int x=xx;x<xx+8 && x<R;x++){ for(int y=yy;y<yy+8 && y<C;y++){ out[x][y]=in[x][y]+in[x][y+C/2]; }}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 8},
+      "performance": {"baseline_ms": 980.0, "optimized_ms": 720.0, "speedup": 1.36},
+      "reasoning_label": "Large stride reduces spatial locality; smaller tiles mitigate misses."
+    },
+
+    {
+      "id": "un_hard_020",
+      "difficulty": "hard",
+      "category": "loop_unrolling",
+      "input_code": "for(int i=0;i<n;i++) sum+=A[i]*i + B[i]*(i%5);",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 3,
+        "branch_in_loop": true,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "// limited unrolling\nfor(int i=0;i<n;i+=2){sum+=A[i]*i + B[i]*(i%5); if(i+1<n) sum+=A[i+1]*(i+1) + B[i+1]*((i+1)%5);}",
+      "technique": "loop_unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 9.1, "optimized_ms": 8.0, "speedup": 1.14},
+      "reasoning_label": "Modulo arithmetic and reduction restrict unrolling to factor 2."
+    }
+,
+    {
+      "id": "tile_easy_001",
+      "difficulty": "easy",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<N;j++) C[i][j] = A[i][j] + B[i][j];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 8192,
+        "matrix_shape": "N x N",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=0; ii<N; ii+=32){ for(int jj=0; jj<N; jj+=32){ for(int i=ii; i<ii+32 && i<N; i++){ for(int j=jj; j<jj+32 && j<N; j++){ C[i][j] = A[i][j] + B[i][j]; }}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 27.4, "optimized_ms": 11.3, "speedup": 2.42},
+      "reasoning_label": "Classic 2D loop with no dependencies; cache blocking improves locality."
+    },
+
+    {
+      "id": "tile_easy_002",
+      "difficulty": "easy",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<M;j++) C[i][j]=A[i][j]*3;",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 16384,
+        "matrix_shape": "N x M",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=0; ii<N; ii+=16){ for(int jj=0; jj<M; jj+=16){ for(int i=ii; i<ii+16 && i<N; i++){ for(int j=jj; j<jj+16 && j<M; j++){ C[i][j] = A[i][j] * 3; }}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 16},
+      "performance": {"baseline_ms": 31.8, "optimized_ms": 15.2, "speedup": 2.09},
+      "reasoning_label": "Simple per-element map; benefits from better spatial locality."
+    },
+
+    {
+      "id": "tile_easy_003",
+      "difficulty": "easy",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<H;i++) for(int j=0;j<W;j++) out[i][j]=in[i][j]*k;",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 32768,
+        "matrix_shape": "H x W",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=0;ii<H;ii+=32){for(int jj=0;jj<W;jj+=32){for(int i=ii;i<ii+32 && i<H;i++){for(int j=jj;j<jj+32 && j<W;j++){out[i][j]=in[i][j]*k;}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 42.1, "optimized_ms": 18.4, "speedup": 2.28},
+      "reasoning_label": "Image-like 2D traversal; cache-friendly blocks reduce misses."
+    },
+
+    {
+      "id": "tile_easy_004",
+      "difficulty": "easy",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<R;i++) for(int j=0;j<C;j++) M2[i][j]=M1[i][j]-bias;",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 24576,
+        "matrix_shape": "R x C",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=0;ii<R;ii+=64){for(int jj=0;jj<C;jj+=64){for(int i=ii;i<ii+64 && i<R;i++){for(int j=jj;j<jj+64 && j<C;j++){M2[i][j]=M1[i][j]-bias;}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 64},
+      "performance": {"baseline_ms": 60.3, "optimized_ms": 22.8, "speedup": 2.64},
+      "reasoning_label": "Larger tile works well for uniform operations on 2D arrays."
+    },
+
+    {
+      "id": "tile_easy_005",
+      "difficulty": "easy",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<M;j++) Z[i][j]=X[i][j]+Y;",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 40960,
+        "matrix_shape": "N x M",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=0;ii<N;ii+=32){for(int jj=0;jj<M;jj+=32){for(int i=ii;i<ii+32 && i<N;i++){for(int j=jj;j<jj+32 && j<M;j++){Z[i][j]=X[i][j]+Y;}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 38.7, "optimized_ms": 17.3, "speedup": 2.24},
+      "reasoning_label": "Broadcast add is memory-bound; tiling improves cache line reuse."
+    },
+
+    {
+      "id": "tile_medium_006",
+      "difficulty": "medium",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<N;j++) C[i][j]+=A[i][k]*B[k][j];",
+      "ir_features": {
+        "loop_depth": 3,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 3,
+        "vector_width_possible": 4,
+        "working_set_bytes": 65536,
+        "matrix_shape": "N x N",
+        "trip_count_static": false
+      },
+      "optimized_code": "// classic GEMM tiling\nfor(int ii=0; ii<N; ii+=32)\n  for(int jj=0; jj<N; jj+=32)\n    for(int kk=0; kk<N; kk+=32)\n      for(int i=ii;i<ii+32 && i<N;i++)\n        for(int j=jj;j<jj+32 && j<N;j++){\n          float sum = C[i][j];\n          for(int k=kk;k<kk+32 && k<N;k++) sum += A[i][k]*B[k][j];\n          C[i][j] = sum;\n        }",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 520.0, "optimized_ms": 178.0, "speedup": 2.92},
+      "reasoning_label": "Matrix multiply requires blocking on i,j,k to exploit cache locality."
+    },
+
+    {
+      "id": "tile_medium_007",
+      "difficulty": "medium",
+      "category": "tiling",
+      "input_code": "for(int x=1;x<H-1;x++) for(int y=1;y<W-1;y++) out[x][y]=in[x][y]+in[x-1][y]+in[x+1][y];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 4,
+        "working_set_bytes": 49152,
+        "matrix_shape": "H x W stencil",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int xx=1;xx<H-1;xx+=16){ for(int yy=1;yy<W-1;yy+=16){ for(int x=xx;x<xx+16 && x<H-1;x++){ for(int y=yy;y<yy+16 && y<W-1;y++){ out[x][y]=in[x][y]+in[x-1][y]+in[x+1][y]; }}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 16},
+      "performance": {"baseline_ms": 112.0, "optimized_ms": 52.0, "speedup": 2.15},
+      "reasoning_label": "1D stencil along vertical axis; tiling reduces redundant cache loads."
+    },
+
+    {
+      "id": "tile_medium_008",
+      "difficulty": "medium",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<M;i++) for(int j=0;j<N;j++) C[i][j]+=A[i][j]*scale[j];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 57344,
+        "matrix_shape": "M x N",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=0;ii<M;ii+=32){for(int jj=0;jj<N;jj+=32){for(int i=ii;i<ii+32 && i<M;i++){for(int j=jj;j<jj+32 && j<N;j++){C[i][j]+=A[i][j]*scale[j];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 134.0, "optimized_ms": 62.0, "speedup": 2.16},
+      "reasoning_label": "Per-column scaling with good temporal reuse benefits from j-tiling."
+    },
+
+    {
+      "id": "tile_medium_009",
+      "difficulty": "medium",
+      "category": "tiling",
+      "input_code": "for(int r=0;r<R;r++) for(int c=0;c<C;c++) O[r][c]=I[r][c]*W[c];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 20480,
+        "matrix_shape": "R x C",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int rr=0;rr<R;rr+=16){for(int cc=0;cc<C;cc+=16){for(int r=rr;r<rr+16 && r<R;r++){for(int c=cc;c<cc+16 && c<C;c++){O[r][c]=I[r][c]*W[c];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 16},
+      "performance": {"baseline_ms": 98.0, "optimized_ms": 44.0, "speedup": 2.22},
+      "reasoning_label": "Weight vector W is reused; tiling increases spatial locality of matrix I."
+    },
+
+    {
+      "id": "tile_medium_010",
+      "difficulty": "medium",
+      "category": "tiling",
+      "input_code": "for(int i=1;i<N-1;i++) for(int j=1;j<N-1;j++) C[i][j]=(A[i][j]+A[i][j+1]+A[i][j-1]);",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 4,
+        "working_set_bytes": 131072,
+        "matrix_shape": "N x N stencil",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=1;ii<N-1;ii+=32){for(int jj=1;jj<N-1;jj+=32){for(int i=ii;i<ii+32 && i<N-1;i++){for(int j=jj;j<jj+32 && j<N-1;j++){C[i][j] = A[i][j] + A[i][j+1] + A[i][j-1];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 180.0, "optimized_ms": 92.0, "speedup": 1.95},
+      "reasoning_label": "2D stencil with horizontal neighbors; tiling reduces cache thrashing."
+    },
+
+    {
+      "id": "tile_hard_011",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<N;j++) for(int k=0;k<N;k++) X[i][j]+=A[i][k]*B[k][j];",
+      "ir_features": {
+        "loop_depth": 3,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 3,
+        "vector_width_possible": 4,
+        "working_set_bytes": 524288,
+        "matrix_shape": "N x N GEMM",
+        "trip_count_static": false
+      },
+      "optimized_code": "// multi-level tiling\nfor(int ii=0;ii<N;ii+=64){ for(int jj=0;jj<N;jj+=64){ for(int kk=0;kk<N;kk+=64){ for(int i=ii;i<ii+64 && i<N;i++){ for(int j=jj;j<jj+64 && j<N;j++){ float tmp=X[i][j]; for(int k=kk;k<kk+64 && k<N;k++){ tmp += A[i][k]*B[k][j]; } X[i][j]=tmp; }}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 64},
+      "performance": {"baseline_ms": 2880.0, "optimized_ms": 920.0, "speedup": 3.13},
+      "reasoning_label": "Large GEMM requires multi-level tiling to fit sub-blocks in L2 cache."
+    },
+
+    {
+      "id": "tile_hard_012",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int r=0;r<R;r++) for(int c=0;c<C;c++) O[r][c]+=I[r][c]*W[c%7];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 262144,
+        "matrix_shape": "R x C",
+        "trip_count_static": false
+      },
+      "optimized_code": "// tiling with modulo pattern reuse\nfor(int rr=0;rr<R;rr+=32){for(int cc=0;cc<C;cc+=32){for(int r=rr;r<rr+32 && r<R;r++){for(int c=cc;c<cc+32 && c<C;c++){O[r][c]+=I[r][c]*W[c%7];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 270.0, "optimized_ms": 130.0, "speedup": 2.07},
+      "reasoning_label": "Weights exhibit periodic reuse; tiling increases reuse per block."
+    },
+
+    {
+      "id": "tile_hard_013",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int i=1;i<N;i++) for(int j=1;j<M;j++) dst[i][j] = src[i][j] - src[i-1][j] + src[i][j-1];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 4,
+        "working_set_bytes": 307200,
+        "matrix_shape": "N x M",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int ii=1;ii<N;ii+=32){for(int jj=1;jj<M;jj+=32){for(int i=ii;i<ii+32 && i<N;i++){for(int j=jj;j<jj+32 && j<M;j++){dst[i][j]=src[i][j]-src[i-1][j]+src[i][j-1];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 300.0, "optimized_ms": 162.0, "speedup": 1.85},
+      "reasoning_label": "Mixed neighbor stencil benefits from both row and column blocking."
+    },
+
+    {
+      "id": "tile_hard_014",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int r=0;r<R;r++) for(int c=0;c<C;c++) M[r][c]=A[r][c]*B[r%5][c%5];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 3,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 524288,
+        "matrix_shape": "R x C",
+        "trip_count_static": true
+      },
+      "optimized_code": "for(int rr=0;rr<R;rr+=32){for(int cc=0;cc<C;cc+=32){for(int r=rr;r<rr+32 && r<R;r++){for(int c=cc;c<cc+32 && c<C;c++){M[r][c]=A[r][c]*B[r%5][c%5];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 32},
+      "performance": {"baseline_ms": 350.0, "optimized_ms": 205.0, "speedup": 1.70},
+      "reasoning_label": "Modulo pattern in B still benefits from tiling due to reuse in sub-blocks."
+    },
+
+    {
+      "id": "tile_hard_016",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int x=1;x<H-1;x++) for(int y=1;y<W-1;y++) out[x][y]=(in[x][y]+in[x-1][y]+in[x+1][y]+in[x][y-1]+in[x][y+1])/5;",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 3,
+        "vector_width_possible": 4,
+        "working_set_bytes": 786432,
+        "matrix_shape": "2D stencil",
+        "trip_count_static": false
+      },
+      "optimized_code": "for(int xx=1;xx<H-1;xx+=16){for(int yy=1;yy<W-1;yy+=16){for(int x=xx;x<xx+16 && x<H-1;x++){for(int y=yy;y<yy+16 && y<W-1;y++){ out[x][y]=(in[x][y]+in[x-1][y]+in[x+1][y]+in[x][y-1]+in[x][y+1])/5; }}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 16},
+      "performance": {"baseline_ms": 420.0, "optimized_ms": 220.0, "speedup": 1.91},
+      "reasoning_label": "5-point stencil has heavy neighbor reuse; tiling reduces cache evictions."
+    },
+
+    {
+      "id": "tile_hard_017",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<M;j++) out[i][j]=a*in[i][j]+b*in[i][j+stride];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 2,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 4,
+        "working_set_bytes": 1048576,
+        "matrix_shape": "N x M",
+        "trip_count_static": false
+      },
+      "optimized_code": "// safer with small tiles due to strided accesses\nfor(int ii=0;ii<N;ii+=8){for(int jj=0;jj<M;jj+=8){for(int i=ii;i<ii+8 && i<N;i++){for(int j=jj;j<jj+8 && j<M;j++){out[i][j]=a*in[i][j]+b*in[i][j+stride];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 8},
+      "performance": {"baseline_ms": 480.0, "optimized_ms": 310.0, "speedup": 1.55},
+      "reasoning_label": "Strided accesses reduce spatial locality; smaller tiles mitigate cache misses."
+    },
+
+    {
+      "id": "tile_hard_018",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<n;i++) for(int j=0;j<n;j++) D[i][j]+=A[i][j]*B[j];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 4,
+        "working_set_bytes": 2097152,
+        "matrix_shape": "n x n",
+        "trip_count_static": false
+      },
+      "optimized_code": "// optimized with blocking\nfor(int ii=0;ii<n;ii+=64){for(int jj=0;jj<n;jj+=64){for(int i=ii;i<ii+64 && i<n;i++){for(int j=jj;j<jj+64 && j<n;j++){D[i][j]+=A[i][j]*B[j];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 64},
+      "performance": {"baseline_ms": 820.0, "optimized_ms": 370.0, "speedup": 2.21},
+      "reasoning_label": "Matrix-vector-like pattern benefits from row/column blocking."
+    },
+
+    {
+      "id": "tile_hard_019",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int x=0;x<R;x++) for(int y=0;y<C;y++) out[x][y]=in[x][y]+in[x][y+C/2];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 16,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 2,
+        "working_set_bytes": 4194304,
+        "matrix_shape": "R x C",
+        "trip_count_static": false
+      },
+      "optimized_code": "// small tiles only\\nfor(int xx=0;xx<R;xx+=8){for(int yy=0;yy<C;yy+=8){ for(int x=xx;x<xx+8 && x<R;x++){ for(int y=yy;y<yy+8 && y<C;y++){ out[x][y]=in[x][y]+in[x][y+C/2]; }}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 8},
+      "performance": {"baseline_ms": 980.0, "optimized_ms": 720.0, "speedup": 1.36},
+      "reasoning_label": "Large stride reduces spatial locality; smaller tiles mitigate misses."
+    },
+
+    {
+      "id": "tile_hard_020",
+      "difficulty": "hard",
+      "category": "tiling",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<M;j++) out[i][j]=in1[i][j]*in2[j][i];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 2,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 2,
+        "working_set_bytes": 1232896,
+        "matrix_shape": "N x M",
+        "trip_count_static": false
+      },
+      "optimized_code": "// mixed access patterns\nfor(int ii=0;ii<N;ii+=8){for(int jj=0;jj<M;jj+=8){for(int i=ii;i<ii+8 && i<N;i++){for(int j=jj;j<jj+8 && j<M;j++){out[i][j]=in1[i][j]*in2[j][i];}}}}",
+      "technique": "tiling",
+      "parameters": {"tile_size": 8},
+      "performance": {"baseline_ms": 890.0, "optimized_ms": 540.0, "speedup": 1.65},
+      "reasoning_label": "Transpose-like mixed indexing benefits from small square tiles."
+    }
+,
+    {
+      "id": "dce_easy_001",
+      "difficulty": "easy",
+      "category": "dce",
+      "input_code": "int x=A[0]; int y=A[1]; int z=x+y; int unused=z*5; return z;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int x=A[0]; int y=A[1]; int z=x+y; return z;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0022, "optimized_ms": 0.0019, "speedup": 1.15},
+      "reasoning_label": "Unused variable 'unused' removed."
+    },
+
+    {
+      "id": "dce_easy_002",
+      "difficulty": "easy",
+      "category": "dce",
+      "input_code": "int a=5; int b=a*2; int c=b+10; int d=c; return b;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 16,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int a=5; int b=a*2; return b;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0031, "optimized_ms": 0.0025, "speedup": 1.24},
+      "reasoning_label": "Variables 'c' and 'd' don’t contribute to output."
+    },
+
+    {
+      "id": "dce_easy_003",
+      "difficulty": "easy",
+      "category": "dce",
+      "input_code": "int x=10; x=x+0; int y=20; return x;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int x=10; return x;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0027, "optimized_ms": 0.0020, "speedup": 1.35},
+      "reasoning_label": "x+0 is identity; y is unused."
+    },
+
+    {
+      "id": "dce_easy_004",
+      "difficulty": "easy",
+      "category": "dce",
+      "input_code": "int a=1; int b=2; int c=a+b; int d=c*10; return c;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 16,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int a=1; int b=2; int c=a+b; return c;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0034, "optimized_ms": 0.0022, "speedup": 1.54},
+      "reasoning_label": "Variable d is not used."
+    },
+
+    {
+      "id": "dce_easy_005",
+      "difficulty": "easy",
+      "category": "dce",
+      "input_code": "int x=A[3]; int y=x*2; y=y; return y;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int x=A[3]; int y=x*2; return y;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0030, "optimized_ms": 0.0023, "speedup": 1.30},
+      "reasoning_label": "Self-assignment y=y eliminated."
+    },
+
+    {
+      "id": "dce_medium_006",
+      "difficulty": "medium",
+      "category": "dce",
+      "input_code": "int x=A[0]; int z=0; for(int i=0;i<n;i++){z+=i;} int y=x*5; int unused=z+10; return y;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "int x=A[0]; int y=x*5; return y;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 1.4, "optimized_ms": 0.4, "speedup": 3.50},
+      "reasoning_label": "Loop computing z is unused; remove full loop."
+    },
+
+    {
+      "id": "dce_medium_007",
+      "difficulty": "medium",
+      "category": "dce",
+      "input_code": "int a=0; for(int i=0;i<n;i++){int t=i*2; a+=A[i];} int unused=a*3; return a;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "int a=0; for(int i=0;i<n;i++){a+=A[i];} return a;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 2.2, "optimized_ms": 1.5, "speedup": 1.46},
+      "reasoning_label": "Temp t is unused, and unused var removed."
+    },
+
+    {
+      "id": "dce_medium_008",
+      "difficulty": "medium",
+      "category": "dce",
+      "input_code": "for(int i=0;i<n;i++){int t=A[i]*2; int w=t+5;} return 1;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "return 1;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 3.5, "optimized_ms": 0.1, "speedup": 35.0},
+      "reasoning_label": "Full loop removed; no visible side effects."
+    },
+
+    {
+      "id": "dce_medium_009",
+      "difficulty": "medium",
+      "category": "dce",
+      "input_code": "int x=5; if(false){x++;} return x;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int x=5; return x;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0030, "optimized_ms": 0.0021, "speedup": 1.42},
+      "reasoning_label": "Branch with constant false eliminated."
+    },
+
+    {
+      "id": "dce_medium_010",
+      "difficulty": "medium",
+      "category": "dce",
+      "input_code": "int x=4; int y=3; int z=x*y; y=10; return z;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int x=4; int y=3; int z=x*y; return z;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0028, "optimized_ms": 0.0022, "speedup": 1.27},
+      "reasoning_label": "Later assignment y=10 unused, removed."
+    },
+
+    {
+      "id": "dce_hard_011",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int r=0; for(int i=0;i<n;i++){int t=i*3; if(i%2==0) r+=A[i]; int dead=t*2;} return r;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "int r=0; for(int i=0;i<n;i++){ if(i%2==0) r+=A[i]; } return r;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 6.0, "optimized_ms": 3.8, "speedup": 1.57},
+      "reasoning_label": "t and dead removed; condition retained."
+    },
+
+    {
+      "id": "dce_hard_012",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int sum=0; for(int i=0;i<n;i++){int a=A[i]; int b=a*2; int c=b*3;} return sum;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "int sum=0; return sum;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 4.8, "optimized_ms": 0.1, "speedup": 48.0},
+      "reasoning_label": "Full loop does not affect return value."
+    },
+
+    {
+      "id": "dce_hard_013",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "if(flag){int x=5; int y=x+10;} return 1;",
+      "ir_features": {
+        "loop_depth": 0,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "return 1;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 0.0045, "optimized_ms": 0.0030, "speedup": 1.50},
+      "reasoning_label": "Branch produces no side effects; removed entirely."
+    },
+
+    {
+      "id": "dce_hard_014",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int x=0; for(int i=0;i<n;i++){x+=i;} for(int j=0;j<n;j++){int z=j*10;} return x;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "int x=0; for(int i=0;i<n;i++){x+=i;} return x;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 7.5, "optimized_ms": 4.0, "speedup": 1.87},
+      "reasoning_label": "Second loop has no effect; removed completely."
+    },
+
+    {
+      "id": "dce_hard_015",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int out=0; for(int i=0;i<n;i++){int a=A[i]; int b=a*a; int c=b*b;} if(n<0){return 5;} return out;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int out=0; return out;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 6.8, "optimized_ms": 0.1, "speedup": 68.0},
+      "reasoning_label": "All heavy computations unused; branch always false."
+    },
+
+    {
+      "id": "dce_hard_016",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int res=0; for(int i=0;i<n;i++){int tmp=A[i]*4; tmp=tmp; res+=0;} return 0;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "return 0;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 5.5, "optimized_ms": 0.1, "speedup": 55.0},
+      "reasoning_label": "tmp unused; res unused; full loop removed."
+    },
+
+    {
+      "id": "dce_hard_017",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int t=0; for(int i=0;i<n;i++){ if(i%3==0){int z=A[i]*10;} } return t;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "int t=0; return t;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 4.2, "optimized_ms": 0.1, "speedup": 42.0},
+      "reasoning_label": "Loop produces no side effects; removed entirely."
+    },
+
+    {
+      "id": "dce_hard_018",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int r=0; for(int i=0;i<n;i++){int a=A[i]; int b=B[i]; if(false){r+=a*b;}} return r;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": true,
+        "dependency_cycles": 1,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "int r=0; return r;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 5.9, "optimized_ms": 0.1, "speedup": 59.0},
+      "reasoning_label": "Branch always false; loop removed."
+    },
+
+    {
+      "id": "dce_hard_019",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "int x=0; for(int i=0;i<n;i++){int y=i*4; x=x;} return x;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 1,
+        "working_set_bytes": 8,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "int x=0; return x;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 5.1, "optimized_ms": 0.1, "speedup": 51.0},
+      "reasoning_label": "Loop does nothing; removed."
+    },
+
+    {
+      "id": "dce_hard_020",
+      "difficulty": "hard",
+      "category": "dce",
+      "input_code": "for(int i=0;i<n;i++){int a=A[i]*2; int b=a+3; int c=b*4; } return 123;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 1,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "return 123;",
+      "technique": "dce",
+      "parameters": {},
+      "performance": {"baseline_ms": 7.0, "optimized_ms": 0.1, "speedup": 70.0},
+      "reasoning_label": "All computations unused; loop removed."
+    }
+,
+    {
+      "id": "hybrid_001",
+      "difficulty": "medium",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<n;i++) for(int j=0;j<n;j++) C[i][j] = A[i][j] + B[i][j];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 204800,
+        "matrix_shape": "n x n",
+        "trip_count_static": false
+      },
+      "optimized_code": "// tiling + vectorization\nfor(int ii=0;ii<n;ii+=32){for(int jj=0;jj<n;jj+=32){for(int i=ii;i<ii+32 && i<n;i++){for(int j=jj;j<jj+32 && j<n;j+=8){__m256 a=_mm256_loadu_ps(&A[i][j]);__m256 b=_mm256_loadu_ps(&B[i][j]);__m256 c=_mm256_add_ps(a,b);_mm256_storeu_ps(&C[i][j],c);}}}}",
+      "technique": "tiling+vectorization",
+      "parameters": {"tile_size": 32, "vector_width": 8},
+      "performance": {"baseline_ms": 180.0, "optimized_ms": 60.0, "speedup": 3.0},
+      "reasoning_label": "Tiling improves locality; inner loop is SIMD-friendly."
+    },
+
+    {
+      "id": "hybrid_002",
+      "difficulty": "medium",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<n;i++) y[i] = a*x[i] + b;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 8192,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// unrolling + vectorization\nfor(int i=0;i<n;i+=16){__m256 xv1=_mm256_loadu_ps(&x[i]);__m256 xv2=_mm256_loadu_ps(&x[i+8]);__m256 av=_mm256_set1_ps(a);__m256 bv=_mm256_set1_ps(b);__m256 r1=_mm256_fmadd_ps(av,xv1,bv);__m256 r2=_mm256_fmadd_ps(av,xv2,bv);_mm256_storeu_ps(&y[i],r1);_mm256_storeu_ps(&y[i+8],r2);}",
+      "technique": "unrolling+vectorization",
+      "parameters": {"unroll_factor": 2, "vector_width": 8},
+      "performance": {"baseline_ms": 16.0, "optimized_ms": 4.9, "speedup": 3.27},
+      "reasoning_label": "Two SIMD chunks per iteration maximize ILP and throughput."
+    },
+
+    {
+      "id": "hybrid_003",
+      "difficulty": "hard",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<M;j++) O[i][j]+=A[i][j]*B[j];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 4,
+        "working_set_bytes": 307200,
+        "matrix_shape": "N x M",
+        "trip_count_static": false
+      },
+      "optimized_code": "// tiling + vectorizing the inner j loop\nfor(int ii=0;ii<N;ii+=16){for(int jj=0;jj<M;jj+=16){for(int i=ii;i<ii+16 && i<N;i++){for(int j=jj;j<jj+16 && j<M;j+=4){__m128 av=_mm_loadu_ps(&A[i][j]);__m128 bv=_mm_loadu_ps(&B[j]);__m128 outv=_mm_loadu_ps(&O[i][j]);__m128 r=_mm_fmadd_ps(av,bv,outv);_mm_storeu_ps(&O[i][j],r);}}}}",
+      "technique": "tiling+vectorization",
+      "parameters": {"tile_size": 16, "vector_width": 4},
+      "performance": {"baseline_ms": 520.0, "optimized_ms": 210.0, "speedup": 2.47},
+      "reasoning_label": "Tiling improves locality; inner loop partially vectorized due to B[j] reuse."
+    },
+
+    {
+      "id": "hybrid_004",
+      "difficulty": "hard",
+      "category": "hybrid",
+      "input_code": "for(int i=1;i<n;i++) A[i] = A[i] + A[i-1];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 0,
+        "working_set_bytes": 4096,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// unrolling only (cannot vectorize)\nfor(int i=1;i<n;i+=2){A[i]=A[i]+A[i-1]; if(i+1<n) A[i+1]=A[i+1]+A[i];}",
+      "technique": "unrolling",
+      "parameters": {"unroll_factor": 2},
+      "performance": {"baseline_ms": 22.0, "optimized_ms": 18.0, "speedup": 1.22},
+      "reasoning_label": "Dependency chain prevents SIMD; only small unrolling is safe."
+    },
+
+    {
+      "id": "hybrid_005",
+      "difficulty": "medium",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<N;j++) X[i][j]+=W[i]*V[j];",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 256000,
+        "matrix_shape": "N x N",
+        "trip_count_static": false
+      },
+      "optimized_code": "// tiling + vectorization of j loop\nfor(int ii=0;ii<N;ii+=16){for(int jj=0;jj<N;jj+=16){for(int i=ii;i<ii+16 && i<N;i++){__m128 wi=_mm_set1_ps(W[i]);for(int j=jj;j<jj+16 && j<N;j+=4){__m128 x=_mm_loadu_ps(&X[i][j]);__m128 v=_mm_loadu_ps(&V[j]);__m128 r=_mm_fmadd_ps(wi,v,x);_mm_storeu_ps(&X[i][j],r);}}}}",
+      "technique": "tiling+vectorization",
+      "parameters": {"tile_size": 16, "vector_width": 4},
+      "performance": {"baseline_ms": 400.0, "optimized_ms": 145.0, "speedup": 2.75},
+      "reasoning_label": "Outer loop block, inner loop vectorized due to uniform W[i]."
+    },
+
+    {
+      "id": "hybrid_006",
+      "difficulty": "medium",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<n;i++) C[i]=A[i]*A[i] + B[i];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 12288,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// vector + unroll\nfor(int i=0;i<n;i+=16){__m256 a1=_mm256_loadu_ps(&A[i]);__m256 b1=_mm256_loadu_ps(&B[i]);__m256 out1=_mm256_add_ps(_mm256_mul_ps(a1,a1),b1);_mm256_storeu_ps(&C[i],out1);__m256 a2=_mm256_loadu_ps(&A[i+8]);__m256 b2=_mm256_loadu_ps(&B[i+8]);__m256 out2=_mm256_add_ps(_mm256_mul_ps(a2,a2),b2);_mm256_storeu_ps(&C[i+8],out2);}",
+      "technique": "vectorization+unrolling",
+      "parameters": {"vector_width": 8, "unroll_factor": 2},
+      "performance": {"baseline_ms": 14.0, "optimized_ms": 4.8, "speedup": 2.91},
+      "reasoning_label": "Squared term and addition both SIMD-friendly; two blocks per iteration."
+    },
+
+    {
+      "id": "hybrid_007",
+      "difficulty": "hard",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<n;i++) out[i]=alpha*in1[i] + beta*in2[i] + gamma;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 16384,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// vectorization + unroll + FMA\nfor(int i=0;i<n;i+=16){__m256 a1=_mm256_loadu_ps(&in1[i]);__m256 b1=_mm256_loadu_ps(&in2[i]);__m256 av=_mm256_set1_ps(alpha);__m256 bv=_mm256_set1_ps(beta);__m256 gv=_mm256_set1_ps(gamma);__m256 r1=_mm256_fmadd_ps(av,a1,gv);__m256 r2=_mm256_fmadd_ps(bv,b1,r1);_mm256_storeu_ps(&out[i],r2);__m256 a2=_mm256_loadu_ps(&in1[i+8]);__m256 b2=_mm256_loadu_ps(&in2[i+8]);__m256 r3=_mm256_fmadd_ps(av,a2,gv);__m256 r4=_mm256_fmadd_ps(bv,b2,r3);_mm256_storeu_ps(&out[i+8],r4);}",
+      "technique": "vectorization+unrolling",
+      "parameters": {"vector_width": 8, "unroll_factor": 2},
+      "performance": {"baseline_ms": 22.0, "optimized_ms": 6.2, "speedup": 3.54},
+      "reasoning_label": "Multiple FMAs fused across SIMD lanes and two unrolled iterations."
+    },
+
+    {
+      "id": "hybrid_008",
+      "difficulty": "hard",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<N;i++) for(int j=0;j<N;j++) C[i][j]=A[i][j]*B[i][j]*D;",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 409600,
+        "matrix_shape": "N x N",
+        "trip_count_static": false
+      },
+      "optimized_code": "// tiling + vectorization\nfor(int ii=0;ii<N;ii+=32){for(int jj=0;jj<N;jj+=32){for(int i=ii;i<ii+32 && i<n;i++){for(int j=jj;j<jj+32 && j<n;j+=8){__m256 a=_mm256_loadu_ps(&A[i][j]);__m256 b=_mm256_loadu_ps(&B[i][j]);__m256 d=_mm256_set1_ps(D);__m256 r=_mm256_mul_ps(_mm256_mul_ps(a,b),d);_mm256_storeu_ps(&C[i][j],r);}}}}",
+      "technique": "tiling+vectorization",
+      "parameters": {"tile_size": 32, "vector_width": 8},
+      "performance": {"baseline_ms": 210.0, "optimized_ms": 70.0, "speedup": 3.0},
+      "reasoning_label": "Tile-blocked 2D multiply is fully SIMD-compatible."
+    },
+
+    {
+      "id": "hybrid_009",
+      "difficulty": "medium",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<n;i++) r += A[i] * i;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 4,
+        "working_set_bytes": 4096,
+        "matrix_shape": null,
+        "trip_count_static": true
+      },
+      "optimized_code": "// unrolling helps, vectorizing index requires work\nfor(int i=0;i<n;i+=4){__m128 idx=_mm_set_ps(i+3,i+2,i+1,i);__m128 a=_mm_loadu_ps(&A[i]);__m128 mult=_mm_mul_ps(a,idx);r+=mult[0]+mult[1]+mult[2]+mult[3];}",
+      "technique": "vectorization+unrolling",
+      "parameters": {"unroll_factor": 4, "vector_width": 4},
+      "performance": {"baseline_ms": 18.0, "optimized_ms": 10.0, "speedup": 1.80},
+      "reasoning_label": "Mixed index arithmetic requires vector of indices; partial SIMD."
+    },
+
+    {
+      "id": "hybrid_010",
+      "difficulty": "hard",
+      "category": "hybrid",
+      "input_code": "for(int i=0;i<n;i++) if(mask[i]) out[i]=in[i]*scale;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 4,
+        "working_set_bytes": 12288,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// masked SIMD\nfor(int i=0;i<n;i+=4){__m128 m=_mm_loadu_ps((float*)&mask[i]);__m128 v=_mm_loadu_ps(&in[i]);__m128 sc=_mm_set1_ps(scale);__m128 prod=_mm_mul_ps(v,sc);__m128 outv=_mm_blendv_ps(_mm_setzero_ps(),prod,m);_mm_storeu_ps(&out[i],outv);}",
+      "technique": "vectorization",
+      "parameters": {"vector_width": 4},
+      "performance": {"baseline_ms": 19.0, "optimized_ms": 12.0, "speedup": 1.58},
+      "reasoning_label": "Masked SIMD handles conditional writes without branching."
+    },
+
+    {
+      "id": "fail_001",
+      "difficulty": "hard",
+      "category": "failure_case",
+      "input_code": "for(int i=1;i<n;i++) A[i]=A[i]+A[i-1];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 0,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// cannot optimize safely\nfor(int i=1;i<n;i++) A[i]=A[i]+A[i-1];",
+      "technique": "none",
+      "parameters": {},
+      "performance": {"baseline_ms": 22.0, "optimized_ms": 22.0, "speedup": 1.0},
+      "reasoning_label": "Loop-carried dependency prevents unrolling and SIMD."
+    },
+
+    {
+      "id": "fail_002",
+      "difficulty": "hard",
+      "category": "failure_case",
+      "input_code": "for(int i=0;i<n;i++) A[B[i]]++;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 0,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 0,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// indirect writes unsafe to optimize\nfor(int i=0;i<n;i++) A[B[i]]++;",
+      "technique": "none",
+      "parameters": {},
+      "performance": {"baseline_ms": 35.0, "optimized_ms": 35.0, "speedup": 1.0},
+      "reasoning_label": "Indirect array writes cannot be reordered or vectorized safely."
+    },
+
+    {
+      "id": "fail_003",
+      "difficulty": "hard",
+      "category": "failure_case",
+      "input_code": "for(int i=0;i<n;i++) if(rand()%2) A[i]=i;",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 3,
+        "branch_in_loop": true,
+        "dependency_cycles": 0,
+        "vector_width_possible": 0,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// nondeterministic branch prevents optimization\nfor(int i=0;i<n;i++) if(rand()%2) A[i]=i;",
+      "technique": "none",
+      "parameters": {},
+      "performance": {"baseline_ms": 40, "optimized_ms": 40, "speedup": 1.0},
+      "reasoning_label": "Random branch outcomes block reordering/SIMD."
+    },
+
+    {
+      "id": "fail_004",
+      "difficulty": "hard",
+      "category": "failure_case",
+      "input_code": "for(int i=0;i<n;i++) A[i] = A[i] + A[rand()%n];",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 0,
+        "control_flow_complexity": 3,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 0,
+        "working_set_bytes": 12,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// unsafe due to unpredictable load source\nfor(int i=0;i<n;i++) A[i] = A[i] + A[rand()%n];",
+      "technique": "none",
+      "parameters": {},
+      "performance": {"baseline_ms": 55, "optimized_ms": 55, "speedup": 1.0},
+      "reasoning_label": "Random read makes tiling/vectorization invalid."
+    },
+
+    {
+      "id": "fail_005",
+      "difficulty": "hard",
+      "category": "failure_case",
+      "input_code": "for(int i=0;i<n;i++) sum+=fun(i);",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 2,
+        "branch_in_loop": false,
+        "dependency_cycles": 1,
+        "vector_width_possible": 0,
+        "working_set_bytes": 4,
+        "matrix_shape": null,
+        "trip_count_static": false
+      },
+      "optimized_code": "// cannot optimize unknown external call\nfor(int i=0;i<n;i++) sum+=fun(i);",
+      "technique": "none",
+      "parameters": {},
+      "performance": {"baseline_ms": 45, "optimized_ms": 45, "speedup": 1.0},
+      "reasoning_label": "Function calls prevent loop transformations."
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "examples": [
+    {
+      "id": "cholesky_example_001",
+      "difficulty": "medium",
+      "category": "cholesky",
+      "input_code": "// Naive Cholesky-like nested loops placeholder",
+      "ir_features": {
+        "loop_depth": 2,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 1,
+        "branch_in_loop": false,
+        "dependency_cycles": 2,
+        "vector_width_possible": 8,
+        "working_set_bytes": 12582912,
+        "matrix_shape": [1024, 1024]
+      },
+      "optimized_code": "// Use LAPACK's potrf (blocked Cholesky)",
+      "technique": "cholesky",
+      "parameters": {},
+      "performance": {},
+      "reasoning_label": "Square matrix; use Cholesky via LAPACK/BLAS"
+    },
+
+    {
+      "id": "fft_example_001",
+      "difficulty": "easy",
+      "category": "fft",
+      "input_code": "// Naive DFT-like nested loops placeholder",
+      "ir_features": {
+        "loop_depth": 1,
+        "has_reduction": false,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 0,
+        "vector_width_possible": 8,
+        "working_set_bytes": 1048576,
+        "matrix_shape": null
+      },
+      "optimized_code": "// Use FFTW or vendor FFT",
+      "technique": "fft",
+      "parameters": {},
+      "performance": {},
+      "reasoning_label": "1D transform; call FFT library"
+    },
+
+    {
+      "id": "gemm_compare_001",
+      "difficulty": "medium",
+      "category": "gemm",
+      "input_code": "// Naive GEMM placeholder",
+      "ir_features": {
+        "loop_depth": 3,
+        "has_reduction": true,
+        "memory_stride": 1,
+        "control_flow_complexity": 0,
+        "branch_in_loop": false,
+        "dependency_cycles": 3,
+        "vector_width_possible": 8,
+        "working_set_bytes": 16777216,
+        "matrix_shape": [512, 512]
+      },
+      "optimized_code": "// Use vendor GEMM or blocked tiling+SIMD",
+      "technique": "tiling+vectorization",
+      "parameters": {"tile_size": 32, "vector_width": 8},
+      "performance": {},
+      "reasoning_label": "Large GEMM benefit from blocked tiled GEMM or MKL"
+    }
+  ]
+}
